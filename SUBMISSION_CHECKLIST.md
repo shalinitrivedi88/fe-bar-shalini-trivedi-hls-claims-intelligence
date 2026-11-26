@@ -7,7 +7,7 @@ Status of everything the submission form asks for. **Nothing has been submitted*
 - [x] **Integrated narrative** — `README.md` leads with the business outcome, shows the connected data flow, and maps every layer.
 - [x] **Six form answers drafted** — `SUBMISSION.md` (customer, vertical, challenge, solution, AI tools & trade-offs, outcomes).
 - [x] **Decisions & trade-offs** — `docs/DECISIONS_AND_TRADEOFFS.md`.
-- [x] **Presentation deck** — `deck/DECK.md` (outcome-led; exec + technical framing).
+- [x] **Presentation deck** — `deck/DECK.md` (markdown copy of the submitted 10-slide Google Slides deck).
 - [x] **Synthetic data only** — no real customer data; fictional customer name (Cascade Benefit Systems).
 
 ## Executed on fevm (evidence committed as text)

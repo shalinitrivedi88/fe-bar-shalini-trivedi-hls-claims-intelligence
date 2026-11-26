@@ -1,109 +1,129 @@
 ---
 title: Real-Time Claims Intelligence
-subtitle: From nightly batch to current claim state, governed, for a health-plan claims processor
-audience: Executive sponsor (VP Claims Products) + Technical owner (Chief Data Platform Architect)
+subtitle: Current claim state, governed, in the application, not last night's extract
+audience: Business stakeholder (VP Claims Products) + Technical stakeholder (Chief Data Platform Architect)
 ---
 
-# Real-Time Claims Intelligence
-### Current claim state, governed, in the application — not yesterday's extract
-
-A claims build on Databricks for a regional health-plan claims processor.
-*(Cascade Benefit Systems is fictional; synthetic data; real public code taxonomies.)*
+Markdown copy of the submitted 10-slide Google Slides deck. Cascade Benefit Systems is fictional and all data is synthetic.
 
 ---
 
-## Slide 1 — The business problem
+## Slide 1. Real-time claims intelligence
 
-**Whose problem: the VP of Claims Products.** Scorecard: claim-to-availability latency, disposition-to-action time, analyst self-serve rate.
-
-**Claims are trapped in a mainframe built for adjudication, not products or analytics.**
-
-- The Harbor application and the analysts read a nightly batch extract, already a day stale.
-- A single claim carries thousands of data elements; the batch loop breaks on every schema change.
-- When a claim reaches a disposition, nothing fires the action that should follow.
-
-> VP of Claims Products: claim freshness, disposition-to-action, self-serve analytics.
-> CFO: denied and pended dollar exposure rolls into the rework pool.
-> CISO: PHI governance across the operational store and the lake (HIPAA, HITRUST).
+Current claim state, governed, in the application, not last night's extract.
+Cascade Benefit Systems (fictional company, 100% synthetic data).
 
 ---
 
-## Slide 2 — The stakes
+## Slide 2. Problem: every consumer reads yesterday's data
 
-On the synthetic book analyzed (executed live; figures in `evidence/RUN_EVIDENCE.md`):
+VP Claims Products scorecard: claim-to-availability latency, disposition-to-action time, analyst self-serve rate.
+
+Claims live on a DB2/CICS mainframe. Every consumer reads a nightly batch extract that is already stale.
+
+Downstream consequences:
+- Nothing fires when a claim is disposed
+- Cross-claim analytics are multi-week SQL tickets
+- Denied/pending dollars roll to the CFO
+- PHI governance (HIPAA, HITRUST) sits with the CISO
+
+Diagram: DB2/CICS mainframe → nightly batch extract → App A, App B, App C (already stale).
+
+---
+
+## Slide 3. Stakes: $23.9M in denied and pending claims needs action now
 
 | Metric | Value |
 |---|---|
-| Total billed | *(from evidence)* |
-| Denied + pending dollar pool (rework) | *(from evidence)* |
-| Dispositions with no downstream action fired | *(the event-blindness gap)* |
-| Claims flagged for manual review | *(from evidence)* |
+| Total billed | $82.2M (50,000 claims) |
+| Denied | $10.7M (6,492 claims) |
+| Pending rework | $13.2M (8,079 claims) |
+| Dispositions that never fired a downstream action | ~40% |
 
-The denied and pending pool rolls into the **CFO's** exposure; claim freshness and the action gap land on the **VP of Claims Products'** scorecard. That is what we move.
+The event-blindness gap: claims are decided, but nothing happens next. Recovering ~10% of the pool is ~$2.4M/yr (estimate; validate in POC).
 
----
-
-## Slide 3 — The solution: one connected data journey
-
-```
-raw synthetic claims (837/835, hybrid relational + JSON)
-  → Lakeflow (ingest + stream disposition events)
-  → Unity Catalog (govern: PK/FK RELY, certified metric views, PHI masks)
-  → Lakebase (claims ODS: current state to the Harbor app)
-  → Gen AI triage agent  +  Genie agent (NL → certified SQL)
-  → Databricks App (Claims Operations Console + chat)
-  → ML model (manual-review score → reviewer prioritization)
-```
-
-**Every layer reads the same governed schema.** The app, the Genie agent, the triage agent, and the model all speak one set of certified definitions.
+Source: synthetic claims dataset, 50,000 records (`evidence/RUN_EVIDENCE.md`).
 
 ---
 
-## Slide 4 — What the team actually gets
+## Slide 4. Solution: one governed schema, six connected layers
 
-- **Current claim state in Harbor:** the app reads Lakebase, not last night's extract.
-- **Ask in plain English:** "downstream-action-fired rate by disposition?" → governed answer via `MEASURE()`, in seconds.
-- **Act on disposition:** the triage agent scores each claim and proposes the next action; the disposition can fire it.
-- **Prioritize the queue:** the ML score surfaces the highest-risk claims first.
+Every layer reads the same governed schema. No drift.
 
----
+Lakeflow (ingest + stream) → Unity Catalog (PK/FK RELY, metric views, PHI masks) → Lakebase (claims ODS: relational + JSON) → Genie + AI agent (triage, NL to MEASURE()) → Databricks Apps (claims review UI) → ML prioritization (MLflow model, scored queue).
 
-## Slide 5 — Proof it runs (not a mockup)
-
-Committed as text in `evidence/`:
-- Governed tables populated (row counts).
-- PK/FK RELY constraints live — the join graph the agent trusts.
-- PHI mask holding across notebook, Genie, and serving (before/after).
-- A live Genie NL → `MEASURE()` SQL → grounded answer trace.
-- Lakebase hybrid relational + JSON query returning current claim state.
+Unity Catalog governance spans every layer.
 
 ---
 
-## Slide 6 — Business outcomes (mapped to who owns them)
+## Slide 5. Capabilities: five new capabilities for the claims team
 
-- **Claim-to-availability latency (VP Claims Products):** nightly batch → current state in Harbor.
-- **Disposition-to-action (VP Claims Products):** close the event-blindness gap.
-- **Denied + pended exposure (CFO):** see where the rework pool concentrates and cut it.
-- **PHI governance (CISO):** one mask across every reader, lineage an auditor can trace.
-- **Scales the team, not headcount:** analysts self-serve; reviewers start highest-risk.
-
----
-
-## Slide 7 — For the technical stakeholder
-
-- **Governance-first:** certified metric views + declared RELY keys → reproducible, Genie-trusted joins.
-- **Right engine per job:** analytics on the lakehouse; OLTP + JSON on Lakebase.
-- **Hybrid model, one store:** relational columns + JSONB for the claim's long tail.
-- **Governed AI:** foundation-model routing through the serving layer (Unity Gateway) with usage and cost visible.
+- Current claim state in the app: replaces the nightly extract with near-real-time data.
+- Ask Genie in plain English: certified-metric SQL via MEASURE(). No SQL tickets.
+- AI triage agent: scores each claim on disposition and proposes the next action (validated; serving pending).
+- Hybrid semantic + keyword search: find similar prior cases across 500 narratives via pgvector + BM25.
+- ML-prioritized review queue: 50,000 claims scored and ranked so analysts focus on the highest-impact cases first.
 
 ---
 
-## Slide 8 — The ask
+## Slide 6. Proof: every layer ran on the synthetic claims book
 
-Green-light a scoped pilot on one line of business:
+- 5 PKs + 5 FKs declared RELY: optimizer and Genie trust the joins.
+- PHI masked and verified holding: masking set at the governance layer.
+- Genie NL to MEASURE() trace: Partially Paid is the biggest gap at 59.0%.
+- Lakebase hybrid query + search: pgvector + BM25 reciprocal-rank fusion over 500 narratives.
+- Triage agent dossier returned: claim C000022633, ML review score 0.834.
+- 50,000 claims scored: full prioritization table populated end to end.
 
-1. Point Lakeflow at a de-identified extract.
-2. Stand up the Lakebase ODS behind Harbor for one claim segment.
-3. Measure the VP's metrics over one quarter: claim-to-availability latency, disposition-to-action time, and analyst self-serve rate, with the CFO's exposure in the rework pool reported.
+Source: POC workspace. All evidence committed as text in `evidence/`.
 
-**Low incremental cost — it reuses the governed lakehouse and serverless compute you already own.**
+---
+
+## Slide 7. Outcomes: every outcome has a named owner
+
+| Owner | Outcome |
+|---|---|
+| VP Claims Products | Claim-to-availability moves from nightly batch to near-real-time |
+| VP Claims Products | Close the ~40% disposition-action gap with event-driven triggers |
+| CFO | Cut exposure in the $23.9M denied + pending rework pool (~$2.4M/yr recoverable, est.) |
+| CISO | One PHI masking story across notebook, Genie, and Model Serving with traceable lineage |
+| VP Claims Products | Analysts self-serve via Genie instead of filing multi-week SQL tickets |
+
+---
+
+## Slide 8. Technical depth: governance-first, right engine per job
+
+- Certified Unity Catalog metric views: declared RELY keys so Genie and the optimizer trust joins. Certified metrics are the single source of truth.
+- Right engine per job: lakehouse analytics for scale, Lakebase Postgres + JSONB for OLTP, pgvector + BM25 hybrid search for retrieval.
+- Governed AI via Unity Gateway: model traffic routed through Unity Gateway. PHI masking enforced at the governance layer, not the app.
+- Resilient MLflow ResponsesAgent: code-based agent with tool-calling (Genie, claim brief, triage). Degrades gracefully on a single tool error.
+
+---
+
+## Slide 9. Status: POC is live, with honest caveats
+
+- Unity Catalog metric views certified and queryable
+- Databricks App serving the claims review UI
+- 50,000 claims scored into the prioritization table
+- Serving the agent and the model is one command away, currently gated by a shared-metastore model quota, not code
+
+Test AUC 0.9241, reported as optimistic because the synthetic label is partly derived from features. A production model on real claims data would need independent validation.
+
+Source: MLflow experiment tracking, manual-review classification model.
+
+---
+
+## Slide 10. The ask: green-light a scoped pilot on one line of business
+
+Pilot scope:
+- Point Lakeflow at a de-identified extract
+- Stand up the Lakebase claims ODS behind the member application
+
+Measure over one quarter:
+- Claim-to-availability latency
+- Disposition-to-action time
+- Analyst self-serve rate
+- CFO's rework-pool exposure
+- Recovered rework dollars vs. the $23.9M baseline
+
+Low incremental cost. Reuses the governed lakehouse and serverless compute you already own.

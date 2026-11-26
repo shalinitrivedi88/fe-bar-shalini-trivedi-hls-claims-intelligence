@@ -1,6 +1,6 @@
 # 07 — ML model (manual-review likelihood)
 
-A trained + served classifier that scores each claim's likelihood of needing manual review, feeding reviewer prioritization alongside the Gen AI agent. This is the traditional-ML MLOps story: MLflow to Unity Catalog to Model Serving.
+A trained classifier that scores each claim's likelihood of needing manual review, feeding reviewer prioritization alongside the Gen AI agent. The intended MLOps path is MLflow to Unity Catalog to Model Serving; training and scoring ran, and registration plus serving are blocked by the quota described below.
 
 ## Files
 - `train_overturn_model.py` — trains a GradientBoosting classifier on `requires_manual_review`, logs with MLflow, registers to Unity Catalog (`claim_manual_review_model`, alias `champion`), and writes a `claim_review_priority` table.

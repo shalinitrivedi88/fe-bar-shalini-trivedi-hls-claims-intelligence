@@ -3,9 +3,6 @@
 > The FE BAR Build domain requires **evidence the build actually ran, committed as
 > text** (query results, run logs, agent output), not screenshots. Everything below
 > is captured verbatim from a live run.
->
-> **This file is a TEMPLATE. The bracketed placeholders must be replaced with real
-> output from the run on the workspace. Do not fabricate results.**
 
 - **Workspace:** `fevm-serverless-stable-kysnws.cloud.databricks.com` (AWS)
 - **Catalog / schema:** `serverless_stable_kysnws_catalog.claims_intelligence`
@@ -14,7 +11,7 @@
 
 ---
 
-## 1. Lakeflow output — governed tables are populated
+## 1. Governed tables are populated (landed by serverless job run 319831315945131)
 
 ```sql
 SELECT 'claims' t, COUNT(*) n FROM serverless_stable_kysnws_catalog.claims_intelligence.claims
@@ -83,9 +80,9 @@ The mask is a property of the column (`ALTER COLUMN ... SET MASK`), so the same 
 
 ## 4. Certified metrics — disposition + downstream-action gap and dollar exposure
 
-Certified views used (`claims_dollar_exposure`, `disposition_action_gap`). Metric-view
-`MEASURE()` objects are a follow-up (YAML dialect to finalize with the databricks-metric-views skill);
-the certified views give Genie and the dashboard the same governed definitions today.
+Certified views used (`claims_dollar_exposure`, `disposition_action_gap`). Real Unity Catalog
+metric views (`claims_metrics`, `disposition_metrics`) with `MEASURE()` were added afterward;
+see [`GAPS_CLOSED.md`](GAPS_CLOSED.md) Gap A.
 
 **Dollar exposure by status** (`SELECT * FROM claims_dollar_exposure ORDER BY total_billed DESC`):
 
@@ -156,4 +153,4 @@ A business user asks in plain English and Genie reasons over the certified view 
 
 ## How the layers connect (why this is one journey, not six silos)
 
-Lakeflow lands the tables in §1; Unity Catalog governs them with the constraints in §2, the masks in §3, and the certified metrics in §4; the triage agent (§5) and Genie (§6) act over the same governed metrics; Lakebase serves current claim state to Harbor (see `LAKEBASE_DEPLOYMENT.md`); the app calls the same SQL. Every layer reads or writes the one governed schema — that shared schema is the join.
+A serverless job lands the tables in §1 (the Lakeflow declarative pipeline in `01_lakeflow_ingest/` is the production ingest path); Unity Catalog governs them with the constraints in §2, the masks in §3, and the certified metrics in §4; the triage agent (§5) and Genie (§6) act over the same governed metrics; Lakebase serves current claim state to Harbor (see `LAKEBASE_DEPLOYMENT.md`); the app calls the same SQL. Every layer reads or writes the one governed schema — that shared schema is the join.
